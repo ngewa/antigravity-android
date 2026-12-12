@@ -2,11 +2,15 @@
 
 Branches:
 
-- `main` = upstream `Yhoanes/antigravity-android` `main` + fork-only files (`.github/`).
-- `feat/termux-runtime-bridge` = `main` + the Termux bridge patch.
+- `main` = upstream `Yhoanes/antigravity-android` `main` + this fork's changes
+  (Termux bridge patch, `.github/`).
+- `feat/termux-runtime-bridge` = kept as a copy of `main`; the sync workflow
+  fast-forwards it. Safe to delete once you no longer need it.
+- `feat/documents-provider` was merged into `main` with strategy `ours`: upstream's
+  `AgyDocumentsProvider` (stricter blocklist) supersedes it; its commits stay in history.
 
 The **Sync upstream** workflow (every 6 h, or Actions -> Sync upstream -> Run workflow)
-merges upstream into `main`, merges `main` into the patch branch, then dispatches
+merges upstream into `main` (patch included), fast-forwards the patch branch, then dispatches
 **Build APK**, which publishes a release `v<CORE_VERSION>-termux`.
 It only ever uses `git merge`: no rebase, no force push, nothing is lost. On a
 conflict it aborts, changes nothing and opens an issue with the exact commands.

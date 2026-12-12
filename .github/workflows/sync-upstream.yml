@@ -1,0 +1,44 @@
+name: Sync upstream
+
+# Every 6 hours (and on demand): merge Yhoanes/antigravity-android into main,
+# merge main into the patch branch, then build + publish the patched APK.
+# Conflicts never overwrite anything: the run fails and opens an issue.
+#
+# Note: GitHub disables scheduled workflows after 60 days without repo activity;
+# a successful sync (new commits) or a manual run keeps it alive.
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PATCH_BRANCH: feat/termux-runtime-bridge
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Sync
+        id: sync
+        run: bash .github/scripts/sync-upstream.sh
+
+      # Pushes made with GITHUB_TOKEN do not start other workflows, so ask for the build explicitly.
+      - name: Build and release patched APK
+        if: steps.sync.outputs.patch_changed == 'true'
+        run: gh workflow run build-apk.yml --ref main -f ref="$PATCH_BRANCH" -f release=true

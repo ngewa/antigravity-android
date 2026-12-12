@@ -15,6 +15,11 @@ merges upstream into `main` (patch included), fast-forwards the patch branch, th
 It only ever uses `git merge`: no rebase, no force push, nothing is lost. On a
 conflict it aborts, changes nothing and opens an issue with the exact commands.
 
+Getting an APK / release right now: Actions -> **Build APK** -> Run workflow
+(keep `release` ticked). When it finishes, the APK is on the Releases page as
+`v<CORE_VERSION>-termux` (also attached as a workflow artifact). Or run
+**Sync upstream** with `force_release` ticked.
+
 Manual sync:
 
 ```bash

@@ -1,21 +1,22 @@
 name: Build APK
 
 # Builds the APK with the repo's own Gradle-free pipeline (./build.sh) from the
-# branch given in `ref` (default: the Termux patch branch) and uploads it as an
-# artifact. With `release: true` it also publishes/updates a GitHub release
-# tagged v<CORE_VERSION>-termux. Triggered by the sync workflow after each
-# upstream release, by hand, and on pushes to the patch branch.
+# branch given in `ref` (default: main, which includes the Termux patch) and
+# uploads it as an artifact. With `release: true` (the default for manual runs)
+# it also publishes/updates a GitHub release tagged v<CORE_VERSION>-termux.
+# Triggered by the sync workflow after each upstream release, by hand
+# (Actions -> Build APK -> Run workflow), and on pushes to the old patch branch.
 
 on:
   workflow_dispatch:
     inputs:
       ref:
         description: Branch or tag to build
-        default: feat/termux-runtime-bridge
+        default: main
       release:
         description: Publish a GitHub release with the APK
         type: boolean
-        default: false
+        default: true
   push:
     branches: [feat/termux-runtime-bridge]
 

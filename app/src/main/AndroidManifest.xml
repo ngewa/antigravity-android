@@ -14,6 +14,7 @@
         android:required="false" />
 
     <queries>
+        <package android:name="com.termux" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.BROWSABLE" />
@@ -48,6 +49,7 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
 
     <application
         android:allowBackup="false"
@@ -126,6 +128,14 @@
                 <action android:name="com.agy.ACTION_TORCH" />
             </intent-filter>
         </receiver>
+
+        <!-- Opt-in Termux bridge: only this app's own UID (the generated shims) can reach these. -->
+        <receiver
+            android:name="com.agy.termux.TermuxShimReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="com.agy.termux.TermuxResultReceiver"
+            android:exported="false" />
 
         <service
             android:name="com.agy.core.CoreServerService"

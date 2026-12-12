@@ -376,6 +376,42 @@ public final class AndroidBridge {
         }
     }
 
+    /** Read-only status for Settings -> Termux integration. */
+    @JavascriptInterface
+    public String getTermuxStateJson() {
+        try {
+            return com.agy.termux.TermuxStatus.json(appContext);
+        } catch (Throwable t) {
+            return "{\"enabled\":false,\"state\":\"NOT_INSTALLED\",\"tools\":[]}";
+        }
+    }
+
+    @JavascriptInterface
+    public void setTermuxEnabledAuth(String authToken, boolean enabled) {
+        if (!isAuthorized(authToken)) return;
+        try {
+            com.agy.termux.TermuxDetector.setEnabled(appContext, enabled);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Shows the system prompt for Termux's RUN_COMMAND permission. */
+    @JavascriptInterface
+    public void requestTermuxPermissionAuth(String authToken) {
+        if (!isAuthorized(authToken)) return;
+        try {
+            final MainActivity a = MainActivity.activeActivity;
+            if (a == null) return;
+            a.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    com.agy.termux.TermuxDetector.requestRunCommandPermission(a, 0x7E31);
+                }
+            });
+        } catch (Throwable ignored) {
+        }
+    }
+
     @JavascriptInterface
     public String getAppLanguage() {
         return com.agy.i18n.AppLanguageManager.getMode(appContext);

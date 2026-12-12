@@ -89,6 +89,10 @@ public final class ShellBridgeInstaller {
         writeAgyNodeShim(bin, context);
         writeTorchShims(bin, context);
         installEmbeddedEncoder(bin, context);
+        if (context != null) {
+            // Opt-in Termux forwarding for tools not installed natively (no-op when disabled).
+            com.agy.termux.TermuxShims.sync(bin, context);
+        }
     }
 
     private static void writeAgyNodeShim(File bin, android.content.Context context) {

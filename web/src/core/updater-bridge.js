@@ -46,7 +46,7 @@ function setCssIfChanged(el, css) {
 function isOwnedUpdaterNode(node) {
   var cur = node;
   while (cur && cur !== document.body && cur !== document.documentElement) {
-    if (cur.nodeType === 1 && (cur.id === 'agy-mobile-update-pill' || cur.id === 'agy-settings-language-section' || cur.id === 'agy-settings-updates-section' || cur.id === 'agy-settings-backup-section' || cur.id === 'agy-settings-termux-section' || cur.id === 'agy-application-settings-anchor')) {
+    if (cur.nodeType === 1 && (cur.id === 'agy-mobile-update-pill' || cur.id === 'agy-settings-language-section' || cur.id === 'agy-settings-updates-section' || cur.id === 'agy-settings-backup-section' || cur.id === 'agy-settings-toolbar-section' || cur.id === 'agy-settings-power-section' || cur.id === 'agy-application-settings-anchor')) {
       return true;
     }
     cur = cur.parentNode;
@@ -61,7 +61,7 @@ function getInstalledAppVersion() {
       if (v) return String(v);
     }
   } catch (e) {}
-  return (CONFIG && CONFIG.appVersion) || VERSION || '2.38.0';
+  return (CONFIG && CONFIG.appVersion) || VERSION || '2.40.0';
 }
 
 function readNativeUpdaterState() {
@@ -348,8 +348,11 @@ function scheduleUpdaterDomSync() {
       if (typeof renderSettingsBackupSection === 'function') {
         renderSettingsBackupSection();
       }
-      if (typeof renderSettingsTermuxSection === 'function') {
-        renderSettingsTermuxSection();
+      if (typeof renderSettingsToolbarSection === 'function') {
+        renderSettingsToolbarSection();
+      }
+      if (typeof renderSettingsPowerSection === 'function') {
+        renderSettingsPowerSection();
       }
     } catch (e) {
       warn('updater.domSync', e);

@@ -55,11 +55,19 @@ public final class CoreInstaller {
                                 + ": " + e.getMessage(), e);
             }
         }
+        // Ensure rish_shizuku.dex is always read-only (Android 14-16 ART Safer DCL
+        // aborts with SIGABRT if any dynamically loaded dex file is writable).
+        File rishDex = new File(rm.getBinDir(), "rish_shizuku.dex");
+        if (rishDex.isFile()) {
+            FileModeUtil.setReadOnly(rishDex);
+        }
         // Exec bits are set once at extraction (and on every generated bridge), so
         // no recursive chmod is needed on a warm launch.
         rm.writeNetworkConfig();
         rm.startNetworkMonitor();
         OnboardingSeeder.seed(ctx, rm.getAppDataDir(), rm.getProjectsDir());
+        com.agy.bridge.EngineBridge.normalizeExistingPlugins(
+                rm.getGeminiDir(), ctx.getFilesDir().getAbsolutePath());
         // Always ensure fallback shells and open-url shims are installed
         // in runtime/bin immediately regardless of whether the bionic prefix is extracted.
         ShellBridgeInstaller.installFallbackBridges(rm.getBinDir(), ctx);

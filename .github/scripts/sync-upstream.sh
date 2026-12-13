@@ -107,6 +107,6 @@ else
 fi
 out patch_changed "$patch_changed"
 
-version="$(sed -n 's/^CORE_VERSION=//p' config/app.env 2>/dev/null | head -1 | tr -d '\r"' )"
+version="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' app/src/main/AndroidManifest.xml 2>/dev/null | head -1)"
 out version "${version:-unknown}"
 log "done: main_changed=$main_changed patch_changed=$patch_changed version=${version:-unknown}"

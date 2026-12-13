@@ -3,7 +3,7 @@ name: Build APK
 # Builds the APK with the repo's own Gradle-free pipeline (./build.sh) from the
 # branch given in `ref` (default: main, which includes the Termux patch) and
 # uploads it as an artifact. With `release: true` (the default for manual runs)
-# it also publishes/updates a GitHub release tagged v<CORE_VERSION>-termux.
+# it also publishes/updates a GitHub release tagged v<versionName>-termux.
 # Triggered by the sync workflow after each upstream release, by hand
 # (Actions -> Build APK -> Run workflow), and on pushes to the old patch branch.
 
@@ -119,7 +119,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VER="$(sed -n 's/^CORE_VERSION=//p' config/app.env | head -1 | tr -d '\r"')"
+          VER="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' app/src/main/AndroidManifest.xml | head -1)"
           TAG="v${VER}-termux"
           SHA="$(git rev-parse HEAD)"
           NOTES="Antigravity v${VER} with the opt-in Termux runtime bridge. Built from ${GITHUB_REPOSITORY}@${SHA}. Signed with this fork's key, not the upstream release key: uninstall the upstream app first, or install it as a fresh app."

@@ -11,13 +11,13 @@ Branches:
 
 The **Sync upstream** workflow (every 6 h, or Actions -> Sync upstream -> Run workflow)
 merges upstream into `main` (patch included), fast-forwards the patch branch, then dispatches
-**Build APK**, which publishes a release `v<CORE_VERSION>-termux`.
+**Build APK**, which publishes a release `v<versionName>-termux`.
 It only ever uses `git merge`: no rebase, no force push, nothing is lost. On a
 conflict it aborts, changes nothing and opens an issue with the exact commands.
 
 Getting an APK / release right now: Actions -> **Build APK** -> Run workflow
 (keep `release` ticked). When it finishes, the APK is on the Releases page as
-`v<CORE_VERSION>-termux` (also attached as a workflow artifact). Or run
+`v<versionName>-termux` (also attached as a workflow artifact). Or run
 **Sync upstream** with `force_release` ticked.
 
 Manual sync:

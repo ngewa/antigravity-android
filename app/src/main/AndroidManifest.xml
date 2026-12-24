@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.agy"
-    android:versionCode="67"
-    android:versionName="2.43.2">
+    android:versionCode="68"
+    android:versionName="2.43.3">
 
     <!-- targetSdk 28 is REQUIRED: Android 10+ (W^X) only allows exec of a binary
          from the app data dir when the app targets API <= 28. The core + glibc
@@ -15,6 +15,7 @@
 
     <queries>
         <package android:name="com.termux" />
+        <package android:name="com.google.android.apps.antigravity" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.BROWSABLE" />
@@ -54,6 +55,11 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
     <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
+
+    <permission
+        android:name="com.agy.permission.INTERNAL_IPC"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.agy.permission.INTERNAL_IPC" />
 
     <application
         android:allowBackup="false"

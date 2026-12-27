@@ -87,6 +87,7 @@ public final class CoreInstaller {
         rm.writeNetworkConfig();
         rm.startNetworkMonitor();
         OnboardingSeeder.seed(ctx, rm.getAppDataDir(), rm.getProjectsDir());
+        com.agy.bridge.EngineBridge.protectAndroidNativePlugins(rm.getGeminiDir());
         com.agy.bridge.EngineBridge.normalizeExistingPlugins(
                 rm.getGeminiDir(), ctx.getFilesDir().getAbsolutePath());
         com.agy.bridge.EngineBridge.pruneDanglingBinSymlinks(rm.getAppDataDir());

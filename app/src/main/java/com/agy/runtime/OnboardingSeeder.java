@@ -38,8 +38,9 @@ public final class OnboardingSeeder {
     public static final String SEED_TEMPLATE_UUID = "5b21c18a-32a1-46bf-95f3-19a809c25df0";
     private static final String SEEDER_PREFS = "agy_onboarding_seeder";
     private static final String KEY_AGENTS_SEED_SHA256 = "agents_md_seed_sha256";
-    // Exact SHA-256 hashes of unmodified historical core/seed/AGENTS.md templates (v2.32.1 - v2.43.4).
+    // Exact SHA-256 hashes of unmodified historical core/seed/AGENTS.md templates (v2.32.1 - v2.43.5).
     static final Set<String> KNOWN_BUNDLED_AGENTS_SHA256 = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "c0dec468bd2d2c08fece0910285c986644b023116748fad6839bebaabe660fce", // v2.43.5
             "10592d77c4ffe1fe9090822d7729eb076d063eefe1ae7bfea8ab1279e69c6088", // v2.43.4
             "4d569566f3ebd1904a2cdd96a8653e30ba3dbcc32e1128fd51e5bf0771dcecc8", // v2.43.3
             "931e32439e68d598ea3e32b3194965cc7ff858f11208691e488e691cbe2c343e", // v2.43.2
@@ -213,8 +214,8 @@ public final class OnboardingSeeder {
                     legacyBundledMarker.delete();
                     if (craftEntry != null && !craftEntry.has("installedFrom")) {
                         JSONObject from = new JSONObject();
-                        from.put("id", "antigravity-plugins-official/plugin/craft-anything");
-                        from.put("marketplace", "antigravity-plugins-official");
+                        from.put("id", "antigravity-android/plugin/craft-anything");
+                        from.put("marketplace", "antigravity-android");
                         from.put("version", "0.4.0-r8");
                         craftEntry.put("installedFrom", from);
                         modified = true;

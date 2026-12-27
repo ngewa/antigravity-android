@@ -251,6 +251,12 @@ public final class AndroidBridge {
     }
 
     @JavascriptInterface
+    public String getInstalledPluginsJsonAuth(String authToken) {
+        if (!isAuthorized(authToken)) return "{}";
+        return engine.getInstalledPluginsJson();
+    }
+
+    @JavascriptInterface
     public String getMicAccessStatus() {
         try {
             if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.M) {

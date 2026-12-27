@@ -15,7 +15,8 @@
         },
         "plugin": {},
         "logo": "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/plugins/agy-video-studio/logo.svg",
-        "version": "2.1.3"
+        "version": "2.1.3",
+        "_androidNative": true
       },
       {
         "marketplace": "antigravity-plugins-official",
@@ -30,7 +31,8 @@
         },
         "plugin": {},
         "logo": "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/plugins/craft-anything/logo.svg",
-        "version": "0.4.0-r8"
+        "version": "0.4.0-r8",
+        "_androidNative": true
       },
       {
         "marketplace": "antigravity-plugins-official",
@@ -45,7 +47,8 @@
         },
         "plugin": {},
         "logo": "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/plugins/github/logo.svg",
-        "version": "2.1.1-android"
+        "version": "2.1.1-android",
+        "_androidNative": true
       },
       {
         "marketplace": "antigravity-plugins-official",
@@ -60,7 +63,8 @@
         },
         "plugin": {},
         "logo": "https://www.gstatic.com/images/branding/productlogos/chrome/v7/192px.svg",
-        "version": "2.0.0-android"
+        "version": "2.0.0-android",
+        "_androidNative": true
       },
       {
         "marketplace": "antigravity-plugins-official",
@@ -75,7 +79,8 @@
         },
         "plugin": {},
         "logo": "https://www.gstatic.com/antigravity/plugins/android-cli-plugin/assets/logo.png?v=9d8234ff50a7",
-        "version": "1.0.16625373-android"
+        "version": "1.0.16625373-android",
+        "_androidNative": true
       },
       {
         "marketplace": "antigravity-plugins-official",
@@ -90,7 +95,8 @@
         },
         "plugin": {},
         "logo": "https://www.gstatic.com/antigravity/buildWithGoogle/science/logo.svg",
-        "version": "1.3.2-android"
+        "version": "1.3.2-android",
+        "_androidNative": true
       },
       {
         "marketplace": "antigravity-plugins-official",

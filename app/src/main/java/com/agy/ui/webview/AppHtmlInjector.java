@@ -63,6 +63,7 @@ public final class AppHtmlInjector {
                     + "installMarketplacePlugin:function(n,u,c,m,v){return _nb.installMarketplacePluginAuth(_bt,n||'',u||'',c||'',m||'',v||'');},"
                     + "postProcessInstalledPlugin:function(n){return _nb.postProcessInstalledPluginAuth(_bt,n||'');},"
                     + "uninstallMarketplacePlugin:function(n){return _nb.uninstallMarketplacePluginAuth(_bt,n||'');},"
+                    + "getInstalledPluginsJson:function(){return _nb.getInstalledPluginsJsonAuth(_bt);},"
                     + "getMicAccessStatus:function(){return _nb.getMicAccessStatus();},"
                     + "requestMicAccess:function(id){return _nb.requestMicAccessAuth(_bt,String(id||''));},"
                     + "openAppSettings:function(){return _nb.openAppSettingsAuth(_bt);},"

@@ -580,6 +580,90 @@ def apply_seasonal_touches_patch(content):
     return content
 
 
+def apply_android_native_voice_aec_patch(content):
+    # 1. Route speaker level probe iA() to native playback envelope when active
+    content = must_replace(
+        content,
+        'function iA(){if(!gA||!hA)return 0;',
+        'function iA(){if(typeof window!=="undefined"&&typeof window.__agNativeSpkLvl==="function")return window.__agNativeSpkLvl();if(!gA||!hA)return 0;',
+        "iA_native_speaker_level",
+    )
+    # 2. Route Ubb() 24kHz TTS playback through Android AudioTrack (USAGE_VOICE_COMMUNICATION) with automatic WebAudio fallback
+    native_ubb = (
+        'function Ubb(a=1){'
+        'if(typeof window!=="undefined"&&window.Android&&typeof window.Android.voiceStartPlayback==="function"){'
+        'var __agNativeVoiceV1=!1;'
+        'try{__agNativeVoiceV1=!!window.Android.voiceStartPlayback(a)}catch(_nve){__agNativeVoiceV1=!1}'
+        'if(__agNativeVoiceV1){'
+        'var _ng=!1,_nk=0,_nvol=a,_nlvl=0,_nle=0,'
+        '_nnow=()=>typeof performance!=="undefined"&&typeof performance.now==="function"?performance.now()/1E3:Date.now()/1E3,'
+        '_nspk=()=>!_ng&&_nnow()<_nle?_nlvl:0;'
+        'window.__agNativeSpkLvl=_nspk;'
+        'return{'
+        'warmup:()=>{},'
+        'enqueuePcm24k:p=>{if(_ng||!p||p.byteLength<2)return;'
+        'try{'
+        'var _t=new Int16Array(p,0,Math.floor(p.byteLength/2)),_sum=0;'
+        'for(var _i=0;_i<_t.length;_i++){var _x=_t[_i]/32768;_sum+=_x*_x}'
+        'var _rms=_t.length?Math.min(1,Math.sqrt(_sum/_t.length)*5):0,'
+        '_u=new Uint8Array(p,0,_t.length*2),_bs="",_ci=0;'
+        'for(;_ci<_u.length;_ci+=8192)_bs+=String.fromCharCode.apply(null,_u.subarray(_ci,Math.min(_ci+8192,_u.length)));'
+        'window.Android.voiceEnqueuePcm24k&&window.Android.voiceEnqueuePcm24k(btoa(_bs));'
+        'var _cur=_nnow(),_st=Math.max(_cur,_nk),_en=_st+_t.length/24E3;'
+        '_nk=_en;_nlvl=_rms;_nle=_en;Ebb("speaker");'
+        'return{startAt:_st,endAt:_en}'
+        '}catch(_ne){return}'
+        '},'
+        'clearWithRamp:()=>{_nk=_nnow()+.02;_nlvl=0;_nle=0;try{window.Android.voiceClearPlayback&&window.Android.voiceClearPlayback()}catch(_ce){}},'
+        'getTiming:()=>({currentTime:_nnow(),scheduledEnd:_nk}),'
+        'setVolume:p=>{_nvol=p;try{window.Android.voiceSetVolume&&window.Android.voiceSetVolume(p)}catch(_ve){}},'
+        'close:()=>{if(_ng)return;_ng=!0;_nk=0;_nlvl=0;_nle=0;if(window.__agNativeSpkLvl===_nspk)window.__agNativeSpkLvl=null;try{window.Android.voiceStopPlayback&&window.Android.voiceStopPlayback()}catch(_se){}}'
+        '}}}'
+        'var b=null,c=null,d=null,f=null,g=!1,h=a,k=0,l=null,m=new Set,n=()=>{if(!b||!c){'
+    )
+    content = must_replace(
+        content,
+        'function Ubb(a=1){var b=null,c=null,d=null,f=null,g=!1,h=a,k=0,l=null,m=new Set,n=()=>{if(!b||!c){',
+        native_ubb,
+        "Ubb_native_voice_playback",
+    )
+    # 3. Opt only Live Voice calls into native AEC capture (dictation/voice memo callers stay untouched)
+    content = must_replace(
+        content,
+        'pa.call(ia,ea))},{deviceId:f,autoGainControl:!1,signal:U.signal,timeoutMs:ba()?9E4:3E4})',
+        'pa.call(ia,ea))},{deviceId:f,autoGainControl:!1,nativeVoiceAec:!0,signal:U.signal,timeoutMs:ba()?9E4:3E4})',
+        "live_voice_Tbb_native_opt_in",
+    )
+    # 4. Route Tbb() capture through Android AudioRecord (VOICE_COMMUNICATION + hardware AEC/NS) when opted in
+    native_tbb = (
+        'async function Tbb(a,b){var c=e,d=e;try{'
+        'let f=typeof b==="string"||b===void 0?{deviceId:b,autoGainControl:!1}:b;'
+        'if(f&&f.nativeVoiceAec&&!f.signal?.aborted&&typeof window!=="undefined"&&window.Android&&typeof window.Android.voiceStartCapture==="function"){'
+        'var _nCapOk=!1;try{_nCapOk=!!window.Android.voiceStartCapture()}catch(_nce){_nCapOk=!1}'
+        'if(_nCapOk){'
+        'var _na=!1,_nh,_nst=()=>{if(_na)return;_na=!0;fA=0;if(window.__agOnNativeMicPcm===_nh)window.__agOnNativeMicPcm=null;try{f.signal?.removeEventListener?.("abort",_nst)}catch(_re){}try{window.Android.voiceStopCapture&&window.Android.voiceStopCapture()}catch(_se){}};'
+        '_nh=_b64=>{if(_na)return;try{var _bin=atob(_b64),_ln=_bin.length,_u8=new Uint8Array(_ln);for(var _i=0;_i<_ln;_i++)_u8[_i]=_bin.charCodeAt(_i);var _ab=_u8.buffer,_i16=new Int16Array(_ab);if(_i16.length){var _sm=0;for(var _j=0;_j<_i16.length;_j++){var _sv=_i16[_j]/32768;_sm+=_sv*_sv}fA=Math.min(1,Math.sqrt(_sm/_i16.length)*5)}else fA=0;fA>=.04&&Ebb("mic");a(_ab)}catch(_me){}};'
+        'window.__agOnNativeMicPcm=_nh;try{f.signal?.addEventListener?.("abort",_nst,{once:!0})}catch(_ae){}fA=0;if(f.signal?.aborted)_nst();'
+        'return{get ctx(){return null},get stream(){return null},get captureMode(){return"android_native_aec"},sampleRate:16E3,setDevice:()=>Promise.resolve(),reconnect:()=>Promise.resolve(),stop:()=>{_nst();return Promise.resolve()}}'
+        '}}'
+        'let '
+    )
+    content = must_replace(
+        content,
+        'async function Tbb(a,b){var c=e,d=e;try{let f=typeof b==="string"||b===void 0?{deviceId:b,autoGainControl:!1}:b,',
+        native_tbb,
+        "Tbb_native_voice_capture",
+    )
+    # 5. Ensure Live Voice teardown always ends Android communication mode & releases callbacks
+    content = must_replace(
+        content,
+        'MA&&(MA.close(),MA=null);xcb.clearAllDirectConversations();',
+        'MA&&(MA.close(),MA=null);try{typeof window!=="undefined"&&(window.__agNativeSpkLvl=null,window.__agOnNativeMicPcm=null,window.Android&&window.Android.voiceEndSession&&window.Android.voiceEndSession())}catch(_ve){}xcb.clearAllDirectConversations();',
+        "xA_native_voice_teardown",
+    )
+    return content
+
+
 def patch_main(file_path):
     if not os.path.isfile(file_path):
         print(f"[web-patch-2.43.4] file not found: {file_path}", file=sys.stderr)
@@ -619,14 +703,21 @@ def patch_main(file_path):
         and 'modal:!1,value:a,defaultValue:b' in content
         and 'positionMethod:"fixed",sideOffset:d,alignItemWithTrigger:g' in content
     )
+    if _base_patched and "__agMpSmartV4" in content and "__agNativeVoiceV1" in content:
+        print("[web-patch-2.43.4] main.js already patched (v2.43.7 / Smart Marketplace V4 + Native Voice AEC V1 + upstream 2.43.1 + 31-lang i18n + Official Remote Control + Terminal Extra-Keys)")
+        return True
     if _base_patched and "__agMpSmartV4" in content:
-        print("[web-patch-2.43.4] main.js already patched (v2.43.6 / Smart Marketplace V4 + upstream 2.43.1 + 31-lang i18n + Official Remote Control + Terminal Extra-Keys)")
+        content = apply_android_native_voice_aec_patch(content)
+        with open(file_path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(content)
+        print("[web-patch-2.43.4] Applied Native Voice AEC V1 patch to main.js!")
         return True
     if _base_patched and "__agMpSmartV3" in content:
         content = must_replace(content, OLD_MP_BLOCK_V3, NEW_MP_BLOCK_V4, "upgrade_marketplace_v3_to_v4")
+        content = apply_android_native_voice_aec_patch(content)
         with open(file_path, "w", encoding="utf-8", newline="\n") as f:
             f.write(content)
-        print("[web-patch-2.43.4] Upgraded main.js Marketplace bridge V3 -> V4!")
+        print("[web-patch-2.43.4] Upgraded main.js Marketplace bridge V3 -> V4 + Native Voice AEC V1!")
         return True
 
     # 0. Top-level viewport & container query unit helpers
@@ -882,6 +973,7 @@ def patch_main(file_path):
     content = apply_official_remote_control_patch(content)
     content = apply_terminal_extrakeys_patch(content)
     content = apply_seasonal_touches_patch(content)
+    content = apply_android_native_voice_aec_patch(content)
 
     assert "Desktop Mode" not in content, "Desktop Mode must not be present in Android main.js"
 

@@ -284,6 +284,60 @@ public final class AndroidBridge {
     }
 
     @JavascriptInterface
+    public boolean voiceStartPlaybackAuth(String authToken, double volume) {
+        if (!isAuthorized(authToken)) return false;
+        return com.agy.voice.NativeVoiceAudioEngine.getInstance(appContext).startPlayback((float) volume);
+    }
+
+    @JavascriptInterface
+    public void voiceEnqueuePcm24kAuth(String authToken, String base64Pcm) {
+        if (!isAuthorized(authToken)) return;
+        com.agy.voice.NativeVoiceAudioEngine.getInstance(appContext).enqueuePcm24kBase64(base64Pcm);
+    }
+
+    @JavascriptInterface
+    public void voiceClearPlaybackAuth(String authToken) {
+        if (!isAuthorized(authToken)) return;
+        com.agy.voice.NativeVoiceAudioEngine.getInstance(appContext).clearPlayback();
+    }
+
+    @JavascriptInterface
+    public void voiceSetVolumeAuth(String authToken, double volume) {
+        if (!isAuthorized(authToken)) return;
+        com.agy.voice.NativeVoiceAudioEngine.getInstance(appContext).setVolume((float) volume);
+    }
+
+    @JavascriptInterface
+    public void voiceStopPlaybackAuth(String authToken) {
+        if (!isAuthorized(authToken)) return;
+        com.agy.voice.NativeVoiceAudioEngine.getInstance(appContext).stopPlayback();
+    }
+
+    @JavascriptInterface
+    public boolean voiceStartCaptureAuth(String authToken) {
+        if (!isAuthorized(authToken)) return false;
+        return com.agy.voice.NativeVoiceAudioEngine.getInstance(appContext).startCapture();
+    }
+
+    @JavascriptInterface
+    public void voiceStopCaptureAuth(String authToken) {
+        if (!isAuthorized(authToken)) return;
+        com.agy.voice.NativeVoiceAudioEngine.getInstance(appContext).stopCapture();
+    }
+
+    @JavascriptInterface
+    public void voiceEndSessionAuth(String authToken) {
+        if (!isAuthorized(authToken)) return;
+        com.agy.voice.NativeVoiceAudioEngine.getInstance(appContext).stopAll();
+    }
+
+    @JavascriptInterface
+    public String voiceGetDiagnosticsJsonAuth(String authToken) {
+        if (!isAuthorized(authToken)) return "{}";
+        return com.agy.voice.NativeVoiceAudioEngine.getInstance(appContext).getDiagnosticsJson();
+    }
+
+    @JavascriptInterface
     public void openAppSettingsAuth(String authToken) {
         if (!isAuthorized(authToken)) return;
         try {

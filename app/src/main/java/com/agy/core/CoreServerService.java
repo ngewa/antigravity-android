@@ -178,6 +178,7 @@ public final class CoreServerService extends Service {
         CoreRuntimeState.restarting = false;
         CoreRuntimeState.lastError = null;
         CoreRuntimeState.serverUrl = null;
+        CoreRuntimeState.uiReady = false;
 
         ForegroundNotification.start(this);
         wakeLock = new WakeLockHolder();
@@ -207,6 +208,10 @@ public final class CoreServerService extends Service {
             runningInstance = null;
         }
         CoreRuntimeState.serviceRunning = false;
+        try {
+            com.agy.voice.NativeVoiceAudioEngine.getInstance(this).stopAll();
+        } catch (Throwable ignored) {
+        }
 
         // Intentional stop: the watchdog must not treat the exit as a crash.
         if (supervisor != null) {
@@ -223,6 +228,7 @@ public final class CoreServerService extends Service {
         }
         CoreRuntimeState.wakeLockHeld = false;
         CoreRuntimeState.serverUrl = null;
+        CoreRuntimeState.uiReady = false;
         CoreRuntimeState.lastError = null;
         CoreRuntimeState.restarting = false;
         super.onDestroy();

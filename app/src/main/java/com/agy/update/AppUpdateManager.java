@@ -59,7 +59,7 @@ public final class AppUpdateManager {
 
     private static final String RELEASES_LATEST_URL =
             "https://api.github.com/repos/Yhoanes/antigravity-android/releases/latest";
-    private static final String USER_AGENT = "Antigravity-Android-Updater/2.43.7";
+    private static final String USER_AGENT = "Antigravity-Android-Updater/2.43.8";
     private static final long MIN_AUTO_CHECK_GAP_MS = 45_000L;
     private static final String UPDATES_CHANNEL_ID = "agy_updates_channel";
     private static final String UPDATE_NOTIFICATION_TAG = "agy_ota_ready";
@@ -225,7 +225,7 @@ public final class AppUpdateManager {
             }
         } catch (Throwable ignored) {
         }
-        return "2.43.7";
+        return "2.43.8";
     }
 
     public static String normalizeVersion(String raw) {

@@ -131,12 +131,32 @@ function installTerminalExtraKeys(global, doc) {
         '  width: 100% !important;',
         '  height: 100% !important;',
         '  position: relative !important;',
+        '  touch-action: none;',
+        '}',
+        '[data-agy-term-xterm] .xterm,',
+        '[data-agy-term-xterm] .xterm-screen {',
+        '  touch-action: none;',
+        '}',
+        '[data-agy-term-xterm] .xterm .xterm-scrollable-element > .scrollbar.vertical {',
+        '  width: 22px !important;',
+        '  touch-action: none !important;',
+        '  pointer-events: auto !important;',
+        '}',
+        '[data-agy-term-xterm] .xterm .xterm-scrollable-element > .scrollbar.vertical.invisible {',
+        '  pointer-events: auto !important;',
+        '}',
+        '[data-agy-term-xterm] .xterm .xterm-scrollable-element > .scrollbar.vertical > .slider {',
+        '  width: 8px !important;',
+        '  left: auto !important;',
+        '  right: 3px !important;',
+        '  border-radius: 9999px !important;',
+        '  touch-action: none !important;',
         '}',
         '[data-agy-term-extrakeys] {',
         '  display: flex;',
         '  flex-direction: column;',
-        '  gap: 1px;',
-        '  padding: 2px 3px;',
+        '  gap: 3px;',
+        '  padding: 3px 4px max(3px, env(safe-area-inset-bottom, 0px)) 4px;',
         '  background: var(--background, #0d0d0f);',
         '  border-top: 1px solid var(--border, rgba(255,255,255,0.12));',
         '  user-select: none;',
@@ -147,7 +167,7 @@ function installTerminalExtraKeys(global, doc) {
         '.agy-ek-row {',
         '  display: grid;',
         '  grid-template-columns: repeat(7, minmax(0, 1fr));',
-        '  gap: 2px;',
+        '  gap: 3px;',
         '  width: 100%;',
         '}',
         '.agy-ek-btn {',
@@ -161,7 +181,7 @@ function installTerminalExtraKeys(global, doc) {
         '  font-size: 11px;',
         '  font-weight: 600;',
         '  letter-spacing: 0.02em;',
-        '  height: 30px;',
+        '  height: 36px;',
         '  padding: 0 2px;',
         '  display: flex;',
         '  align-items: center;',
@@ -239,12 +259,254 @@ function installTerminalExtraKeys(global, doc) {
       updateModButtonsUi(mountEl, st);
     }
 
+    function findTerminalXtermHost(mountEl) {
+      if (!mountEl) return null;
+      var root = mountEl.closest ? mountEl.closest('[data-testid="terminal-active"]') : null;
+      if (!root) {
+        var cur = mountEl.parentNode;
+        var depth = 0;
+        while (cur && depth < 4) {
+          if (cur.nodeType === 1 && cur.getAttribute && cur.getAttribute('data-testid') === 'terminal-active') {
+            root = cur;
+            break;
+          }
+          cur = cur.parentNode;
+          depth++;
+        }
+      }
+      return root && root.querySelector ? root.querySelector('[data-agy-term-xterm]') : null;
+    }
+
+    function getRowHeightPx(term, hostEl) {
+      var h = 0;
+      try {
+        h = term && term._core && term._core._renderService && term._core._renderService.dimensions
+          && term._core._renderService.dimensions.css && term._core._renderService.dimensions.css.cell
+          ? Number(term._core._renderService.dimensions.css.cell.height) : 0;
+      } catch (e) {}
+      if (!(h > 0)) {
+        try {
+          if (term && term.rows > 0 && hostEl && hostEl.clientHeight > 0) {
+            h = hostEl.clientHeight / term.rows;
+          }
+        } catch (e2) {}
+      }
+      if (!(h > 0)) h = 18;
+      if (h < 10) return 10;
+      if (h > 48) return 48;
+      return h;
+    }
+
+    function shouldBypassTouchScroll(term) {
+      try {
+        return !!(term && term.modes && term.modes.mouseTrackingMode && term.modes.mouseTrackingMode !== 'none');
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function scrollByScrollbarClientY(term, trackEl, clientY) {
+      if (!term || !trackEl || typeof term.scrollToLine !== 'function') return;
+      var rect = trackEl.getBoundingClientRect ? trackEl.getBoundingClientRect() : null;
+      if (!rect) return;
+      var ratio = (clientY - rect.top) / Math.max(1, rect.height);
+      if (ratio < 0) ratio = 0;
+      if (ratio > 1) ratio = 1;
+      var baseY = 0;
+      try {
+        baseY = (term.buffer && term.buffer.active && typeof term.buffer.active.baseY === 'number')
+          ? term.buffer.active.baseY : 0;
+      } catch (e) {}
+      term.scrollToLine(Math.round(ratio * baseY));
+    }
+
+    function attachTouchScroll(mountEl, termId) {
+      var xtermHost = findTerminalXtermHost(mountEl);
+      if (!xtermHost) return;
+      if (xtermHost.__agyTouchScrollState) {
+        xtermHost.__agyTouchScrollState.termId = termId;
+        xtermHost.setAttribute('data-agy-touch-scroll-bound', termId);
+        return;
+      }
+
+      var state = {
+        termId: termId,
+        active: false,
+        dragging: false,
+        onScrollbar: false,
+        trackEl: null,
+        startX: 0,
+        startY: 0,
+        lastY: 0,
+        lastTs: 0,
+        accumPx: 0,
+        velocity: 0,
+        momentumRaf: 0,
+        momentumTimer: 0
+      };
+      xtermHost.__agyTouchScrollState = state;
+      xtermHost.setAttribute('data-agy-touch-scroll-bound', termId);
+
+      var rafFn = global.requestAnimationFrame || function(fn) { return setTimeout(fn, 16); };
+      var cancelRafFn = global.cancelAnimationFrame || function(id) { clearTimeout(id); };
+
+      function getTerm() {
+        var reg = global.__agTermRegistry;
+        var handle = reg && reg[state.termId];
+        return handle && typeof handle.getXterm === 'function' ? handle.getXterm() : null;
+      }
+
+      function stopMomentum() {
+        if (state.momentumRaf) {
+          cancelRafFn(state.momentumRaf);
+          state.momentumRaf = 0;
+        }
+        if (state.momentumTimer) {
+          clearTimeout(state.momentumTimer);
+          state.momentumTimer = 0;
+        }
+      }
+
+      function flushAccumLines(term) {
+        if (!term || typeof term.scrollLines !== 'function') return;
+        var rowH = getRowHeightPx(term, xtermHost);
+        var lines = state.accumPx >= 0
+          ? Math.floor(state.accumPx / rowH)
+          : Math.ceil(state.accumPx / rowH);
+        if (lines !== 0) {
+          term.scrollLines(lines);
+          state.accumPx -= lines * rowH;
+        }
+      }
+
+      function startMomentum() {
+        stopMomentum();
+        var v = state.velocity;
+        if (v > 4.5) v = 4.5;
+        if (v < -4.5) v = -4.5;
+        if (Math.abs(v) <= 0.18) return;
+        var prevTs = Date.now();
+        var step = function() {
+          state.momentumRaf = 0;
+          if (xtermHost.isConnected === false) return;
+          var term = getTerm();
+          if (!term || shouldBypassTouchScroll(term)) return;
+          var now = Date.now();
+          var dt = Math.min(48, Math.max(8, now - prevTs));
+          prevTs = now;
+          state.accumPx += v * dt;
+          flushAccumLines(term);
+          v *= Math.pow(0.92, dt / 16);
+          if (Math.abs(v) >= 0.04) {
+            state.momentumRaf = rafFn(step);
+          }
+        };
+        state.momentumRaf = rafFn(step);
+      }
+
+      function resetTouch() {
+        state.active = false;
+        state.dragging = false;
+        state.onScrollbar = false;
+        state.trackEl = null;
+        state.accumPx = 0;
+      }
+
+      xtermHost.addEventListener('touchstart', function(ev) {
+        stopMomentum();
+        if (!ev || !ev.touches || ev.touches.length !== 1) {
+          resetTouch();
+          return;
+        }
+        var t = ev.touches[0];
+        var term = getTerm();
+        if (!term) {
+          resetTouch();
+          return;
+        }
+        var trackEl = (ev.target && ev.target.closest) ? ev.target.closest('.scrollbar.vertical') : null;
+        state.active = true;
+        state.dragging = false;
+        state.onScrollbar = !!trackEl;
+        state.trackEl = trackEl;
+        state.startX = t.clientX;
+        state.startY = t.clientY;
+        state.lastY = t.clientY;
+        state.lastTs = Date.now();
+        state.accumPx = 0;
+        state.velocity = 0;
+        if (trackEl) {
+          scrollByScrollbarClientY(term, trackEl, t.clientY);
+          if (ev.cancelable) ev.preventDefault();
+        }
+      }, { passive: false });
+
+      xtermHost.addEventListener('touchmove', function(ev) {
+        if (!state.active || !ev || !ev.touches || ev.touches.length !== 1) {
+          resetTouch();
+          return;
+        }
+        var term = getTerm();
+        if (!term) {
+          resetTouch();
+          return;
+        }
+        var t = ev.touches[0];
+        if (state.onScrollbar && state.trackEl) {
+          scrollByScrollbarClientY(term, state.trackEl, t.clientY);
+          if (ev.cancelable) ev.preventDefault();
+          return;
+        }
+        if (shouldBypassTouchScroll(term)) {
+          return;
+        }
+        var now = Date.now();
+        if (!state.dragging) {
+          var dx = Math.abs(t.clientX - state.startX);
+          var dy = Math.abs(t.clientY - state.startY);
+          if (dy >= 8 && dy > dx) {
+            state.dragging = true;
+            state.lastY = state.startY;
+            state.lastTs = now;
+            state.accumPx = 0;
+            state.velocity = 0;
+          } else {
+            return;
+          }
+        }
+        if (ev.cancelable) ev.preventDefault();
+        var deltaY = state.lastY - t.clientY;
+        var dt = Math.max(1, now - state.lastTs);
+        state.lastY = t.clientY;
+        state.lastTs = now;
+        state.accumPx += deltaY;
+        flushAccumLines(term);
+        var instV = deltaY / dt;
+        state.velocity = state.velocity * 0.4 + instV * 0.6;
+      }, { passive: false });
+
+      function onTouchEnd() {
+        var shouldCoast = state.dragging && !state.onScrollbar;
+        resetTouch();
+        if (shouldCoast) {
+          startMomentum();
+        }
+      }
+
+      xtermHost.addEventListener('touchend', onTouchEnd, { passive: true });
+      xtermHost.addEventListener('touchcancel', function() {
+        stopMomentum();
+        resetTouch();
+      }, { passive: true });
+    }
+
     function populateMount(mountEl) {
       var termId = mountEl.getAttribute('data-agy-term-extrakeys') || '';
       if (!termId) return;
       mountByTerm[termId] = mountEl;
       if (mountEl.getAttribute('data-agy-ek-ready') === termId && mountEl.firstChild) {
         updateModButtonsUi(mountEl, getTermModState(stateMap, termId));
+        attachTouchScroll(mountEl, termId);
         return;
       }
       mountEl.setAttribute('data-agy-ek-ready', termId);
@@ -329,6 +591,7 @@ function installTerminalExtraKeys(global, doc) {
 
         mountEl.appendChild(rowEl);
       }
+      attachTouchScroll(mountEl, termId);
     }
 
     function scanMounts() {
@@ -344,16 +607,55 @@ function installTerminalExtraKeys(global, doc) {
       doc.addEventListener('DOMContentLoaded', scanMounts, { once: true });
     }
 
+    function isInsideStreamingContent(node) {
+      var cur = node && node.nodeType === 3 ? node.parentNode : node;
+      var depth = 0;
+      while (cur && cur !== doc.body && depth < 8) {
+        if (cur.nodeType === 1) {
+          var tid = cur.getAttribute ? cur.getAttribute('data-testid') : '';
+          if (tid === 'assistant-message' || tid === 'user-message' || tid === 'live-user-turn') {
+            return true;
+          }
+          var cls = cur.className;
+          if (typeof cls === 'string' && cls && (
+            cls.indexOf('prose') !== -1 ||
+            cls.indexOf('xterm') !== -1 ||
+            cls.indexOf('monaco-editor') !== -1 ||
+            cls.indexOf('cm-editor') !== -1
+          )) {
+            return true;
+          }
+        }
+        cur = cur.parentNode;
+        depth++;
+      }
+      return false;
+    }
+
     if (typeof MutationObserver !== 'undefined') {
-      var obsQueued = false;
-      var obs = new MutationObserver(function() {
-        if (obsQueued) return;
-        obsQueued = true;
-        var raf = global.requestAnimationFrame || function(fn) { return setTimeout(fn, 16); };
-        raf(function() {
-          obsQueued = false;
+      // Trailing debounce: DOM mutates constantly while a reply streams.
+      // Match touch_model_menu's 180 ms coalescing instead of scanning on rAF.
+      var EK_SCAN_DEBOUNCE_MS = 180;
+      var obsTimer = 0;
+      var obs = new MutationObserver(function(mutations) {
+        if (obsTimer) return;
+        var hasRelevant = false;
+        if (!mutations || mutations.length === 0) {
+          hasRelevant = true;
+        } else {
+          for (var i = 0; i < mutations.length; i++) {
+            var m = mutations[i];
+            if (!m || !isInsideStreamingContent(m.target)) {
+              hasRelevant = true;
+              break;
+            }
+          }
+        }
+        if (!hasRelevant) return;
+        obsTimer = setTimeout(function() {
+          obsTimer = 0;
           scanMounts();
-        });
+        }, EK_SCAN_DEBOUNCE_MS);
       });
       var startObs = function() {
         if (doc.body) {

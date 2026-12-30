@@ -39,6 +39,7 @@ src/patches/web_optimizations/viewport.js
 src/patches/web_optimizations/gpu.js
 src/patches/web_optimizations/toolbar-prefs.js
 src/patches/web_optimizations/terminal-extrakeys.js
+src/patches/web_optimizations/touch-ergonomics.js
 src/patches/web_optimizations/public-api.js
 
 bundle iife patches/touch_model_menu.js

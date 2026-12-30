@@ -468,6 +468,105 @@ public final class EngineBridge {
                 }
             }
         }
+        repairPluginCliWrappers(runtime.getGeminiDir(), filesDir);
+    }
+
+    /**
+     * Ensures plugin CLI wrappers for {@code github} and {@code android-cli-plugin}
+     * live in {@code $PREFIX/bin} (which survives {@code CoreInstaller.wipe(runtimeDir)})
+     * instead of {@code $HOME/runtime/bin}, and removes stale duplicates in {@code runtime/bin} (Issue #48).
+     */
+    public static int repairPluginCliWrappers(File geminiDir, File filesDir) {
+        if (geminiDir == null || filesDir == null) {
+            return 0;
+        }
+        String homePath = filesDir.getAbsolutePath();
+        File prefixDir = new File(filesDir, "usr");
+        String prefixPath = prefixDir.getAbsolutePath();
+        File prefixBin = new File(prefixDir, "bin");
+        File runtimeBin = new File(filesDir, "runtime/bin");
+        File pluginsDir = new File(new File(geminiDir, "config"), "plugins");
+        if (!pluginsDir.isDirectory()) {
+            return 0;
+        }
+        int repaired = 0;
+
+        File ghDir = new File(pluginsDir, "github");
+        File ghServer = new File(ghDir, "mcp/bin/github-mcp-server");
+        File ghSetup = new File(ghDir, "mcp/bin/github-mcp-setup");
+        if (ghServer.isFile() && !isSymlink(ghServer)) {
+            String serverWrapper = "#!/system/bin/sh\n"
+                    + "export HOME=\"" + homePath + "\"\n"
+                    + "export PREFIX=\"" + prefixPath + "\"\n"
+                    + "export TMPDIR=\"${TMPDIR:-" + prefixPath + "/tmp}\"\n"
+                    + "export LD_LIBRARY_PATH=\"" + prefixPath + "/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}\"\n"
+                    + "[ -f \"" + prefixPath + "/lib/libagy-go-dns.so\" ] && export LD_PRELOAD=\"" + prefixPath + "/lib/libagy-go-dns.so${LD_PRELOAD:+:$LD_PRELOAD}\"\n"
+                    + "[ -f \"" + prefixPath + "/etc/tls/cert.pem\" ] && export SSL_CERT_FILE=\"" + prefixPath + "/etc/tls/cert.pem\"\n"
+                    + "if [ -x \"" + prefixPath + "/bin/env\" ]; then\n"
+                    + "    exec \"" + prefixPath + "/bin/env\" \"" + ghServer.getAbsolutePath() + "\" \"$@\"\n"
+                    + "fi\n"
+                    + "exec \"" + ghServer.getAbsolutePath() + "\" \"$@\"\n";
+            if (writeWrapperIfChanged(prefixBin, "github-mcp-server", serverWrapper)) {
+                repaired++;
+            }
+            File stale = new File(runtimeBin, "github-mcp-server");
+            if (stale.exists() || isSymlink(stale)) {
+                stale.delete();
+            }
+        }
+        if (ghSetup.isFile() && !isSymlink(ghSetup)) {
+            String setupWrapper = "#!/system/bin/sh\n"
+                    + "export HOME=\"" + homePath + "\"\n"
+                    + "export PREFIX=\"" + prefixPath + "\"\n"
+                    + "exec \"" + ghSetup.getAbsolutePath() + "\" \"$@\"\n";
+            if (writeWrapperIfChanged(prefixBin, "github-mcp-setup", setupWrapper)) {
+                repaired++;
+            }
+            File stale = new File(runtimeBin, "github-mcp-setup");
+            if (stale.exists() || isSymlink(stale)) {
+                stale.delete();
+            }
+        }
+
+        File androidCliBin = new File(pluginsDir, "android-cli-plugin/mcp/bin/android");
+        if (androidCliBin.isFile() && !isSymlink(androidCliBin)) {
+            String androidWrapper = "#!/system/bin/sh\n"
+                    + "export HOME=\"" + homePath + "\"\n"
+                    + "export PREFIX=\"" + prefixPath + "\"\n"
+                    + "exec \"" + androidCliBin.getAbsolutePath() + "\" \"$@\"\n";
+            if (writeWrapperIfChanged(prefixBin, "android", androidWrapper)) {
+                repaired++;
+            }
+            File stale = new File(runtimeBin, "android");
+            if (stale.exists() || isSymlink(stale)) {
+                stale.delete();
+            }
+        }
+        return repaired;
+    }
+
+    private static boolean writeWrapperIfChanged(File binDir, String name, String content) {
+        try {
+            if (!binDir.isDirectory() && !binDir.mkdirs()) {
+                return false;
+            }
+            File target = new File(binDir, name);
+            if (target.isFile() && !isSymlink(target)) {
+                try (FileInputStream fis = new FileInputStream(target)) {
+                    String cur = com.agy.util.IoUtil.readAll(fis, "UTF-8");
+                    if (content.equals(cur)) {
+                        FileModeUtil.setExec(target);
+                        return false;
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+            com.agy.util.AtomicFileWriter.writeText(target, content);
+            FileModeUtil.setExec(target);
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     /**
@@ -587,13 +686,27 @@ public final class EngineBridge {
             File pluginsDir = new File(configDir, "plugins");
             File targetDir = resolveSafePluginChild(pluginsDir, safeName);
             deleteRecursiveSafe(pluginsDir, targetDir);
-            File runtimeBin = new File(runtime.appContext().getFilesDir(), "runtime/bin");
+            File filesDir = runtime.appContext().getFilesDir();
+            File runtimeBin = new File(filesDir, "runtime/bin");
+            File prefixBin = new File(filesDir, "usr/bin");
             if ("craft-anything".equals(safeName)) {
                 new File(runtimeBin, "craft-anything-cli").delete();
                 new File(runtimeBin, "craft-ghidra-setup").delete();
+                new File(prefixBin, "craft-anything-cli").delete();
+                new File(prefixBin, "craft-ghidra-setup").delete();
             } else if ("agy-video-studio".equals(safeName)) {
                 new File(runtimeBin, "agy-video-setup").delete();
                 new File(runtimeBin, "agy-video-mcp").delete();
+                new File(prefixBin, "agy-video-setup").delete();
+                new File(prefixBin, "agy-video-mcp").delete();
+            } else if ("github".equals(safeName)) {
+                new File(runtimeBin, "github-mcp-server").delete();
+                new File(runtimeBin, "github-mcp-setup").delete();
+                new File(prefixBin, "github-mcp-server").delete();
+                new File(prefixBin, "github-mcp-setup").delete();
+            } else if ("android-cli-plugin".equals(safeName)) {
+                new File(runtimeBin, "android").delete();
+                new File(prefixBin, "android").delete();
             }
             updateConfigJsonOnUninstall(configDir, safeName);
             pruneDanglingBinSymlinks(runtime.getAppDataDir());

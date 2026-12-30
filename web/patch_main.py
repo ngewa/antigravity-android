@@ -664,9 +664,60 @@ def apply_android_native_voice_aec_patch(content):
     return content
 
 
+def apply_custom_plugins_skills_patch(content):
+    if "__agCustomPluginsSkillsV1" in content:
+        return content
+    # 1. Enable official custom marketplaces flag in jc
+    old_jc_v1 = (
+        'jc=["enable-voice-relay","enable-voice-remote","enable-permissions-selector",'
+        '"enable-paste-text-as-snippet","jetski-autonomous-mode",'
+        '"enable-orchestrator-model-selection","enable-i18n",'
+        '"remote-control-setting-enabled","enable-remote-conversation-terminal",'
+        '...(G6()?["enable-developer-mode"]:[])'
+    )
+    new_jc_v1 = (
+        'jc=["enable-voice-relay","enable-voice-remote","enable-permissions-selector",'
+        '"enable-paste-text-as-snippet","jetski-autonomous-mode",'
+        '"enable-orchestrator-model-selection","enable-i18n",'
+        '"remote-control-setting-enabled","enable-remote-conversation-terminal",'
+        '"enable-add-marketplace",'
+        '...(G6()?["enable-developer-mode"]:[])'
+    )
+    content = must_replace(content, old_jc_v1, new_jc_v1, "jc_enable_add_marketplace")
+
+    # 2. Unlock + Add header menu & Add Marketplace selector on Android & Desktop
+    content = must_replace(
+        content,
+        "showHeaderAddMenu:!1,enablePluginThemes:!1,enableAddMarketplace:!1",
+        "showHeaderAddMenu:!0,enablePluginThemes:!1,enableAddMarketplace:!0",
+        "customizations_enable_add_menu_and_marketplace",
+    )
+
+    # 3. Extend Kle (+ Add menu) with Android local plugin (.zip) & skill (.zip / SKILL.md) importers
+    content = must_replace(
+        content,
+        'function Kle({createDisabledReason:a,onAddSkill:b,isSkillUploadBusy:c=!1}){var d=(0,I.useContext)(dA),f=Ll(Gl),g=(0,I.useRef)(null),[h,k]=(0,I.useState)(!1),[l,m]=(0,I.useState)(!1),n=xke(),p=n.canCreatePlugin,q=n.canAddSkill,r=n.canAddLocalMcp;n=n.canAddUserMcp;d=d?.userPlugins;var t=r||n;f=d?`${JC(d)}:${f?.state==="signedIn"?f.context.authSuccessCount??0:"signedOut"}`:"";var [u,v]=(0,I.useState)(f);u!==f&&(v(f),m(!1));l&&!n&&m(!1);h&&!r&&k(!1);var x=oje(a,"header_menu"),y=AL(),A=(0,I.useCallback)((E,',
+        'function Kle({createDisabledReason:a,onAddSkill:b,isSkillUploadBusy:c=!1}){var d=(0,I.useContext)(dA),f=Ll(Gl),g=(0,I.useRef)(null),[h,k]=(0,I.useState)(!1),[l,m]=(0,I.useState)(!1),n=xke(),p=n.canCreatePlugin,q=n.canAddSkill,r=n.canAddLocalMcp;n=n.canAddUserMcp;d=d?.userPlugins;var _agImp=typeof window!=="undefined"&&!!(window.Android&&typeof window.Android.importCustomPlugin==="function"&&typeof window.Android.importCustomSkill==="function"),_agStore=z_(),[_agToast,_agSetToast]=(0,I.useState)(null);(0,I.useEffect)(()=>{if(!_agImp)return;var _ti=0,_fn=res=>{if(!res)return;res.ok&&(_agStore?.refresh?.(),_agStore?.refreshSkills?.());_agSetToast({ok:!!res.ok,message:String(res.message||(res.ok?"Imported successfully":"Import failed"))});_ti&&clearTimeout(_ti);_ti=setTimeout(()=>{_agSetToast(null)},5000)};window.__agOnCustomImportResult=_fn;window.__agCustomPluginsSkillsV1=!0;return()=>{_ti&&clearTimeout(_ti);if(window.__agOnCustomImportResult===_fn)delete window.__agOnCustomImportResult}},[_agImp,_agStore]);var t=r||n;f=d?`${JC(d)}:${f?.state==="signedIn"?f.context.authSuccessCount??0:"signedOut"}`:"";var [u,v]=(0,I.useState)(f);u!==f&&(v(f),m(!1));l&&!n&&m(!1);h&&!r&&k(!1);var x=oje(a,"header_menu"),y=AL(),A=(0,I.useCallback)((E,',
+        "Kle_custom_import_state_and_hook",
+    )
+    content = must_replace(
+        content,
+        'return p||q||t?I.createElement(I.Fragment,null,I.createElement(PM,{onOpenChange:E=>{E&&A(ah.CUSTOMIZATIONS_ADD_MENU_OPEN,"customizations_add_menu_button")}},',
+        'return p||q||t||_agImp?I.createElement(I.Fragment,null,I.createElement(PM,{onOpenChange:E=>{E&&A(ah.CUSTOMIZATIONS_ADD_MENU_OPEN,"customizations_add_menu_button")}},',
+        "Kle_always_show_when_android_import_available",
+    )
+    content = must_replace(
+        content,
+        'onClick:()=>{x(g.current)}},z))),h&&r&&I.createElement(Jle,{finalFocus:f,onClose:()=>{k(!1)}}),l&&n&&d&&I.createElement(Rke,{finalFocus:f,service:d,onAdded:()=>{m(!1)},onClose:()=>{m(!1)}})):null};',
+        'onClick:()=>{x(g.current)}},z),_agImp&&(p||q||t)&&I.createElement(WM,null),_agImp&&I.createElement(SM,{icon:I.createElement(cy,{name:"inventory_2",size:16}),"data-testid":"customizations-import-local-plugin",onClick:()=>{window.Android.importCustomPlugin()}},"Import plugin (.zip)"),_agImp&&I.createElement(SM,{icon:I.createElement(cy,{name:"upload",size:16}),"data-testid":"customizations-import-local-skill",onClick:()=>{window.Android.importCustomSkill()}},"Import skill (.zip / SKILL.md)"))),_agToast&&I.createElement("div",{"data-testid":"agy-custom-import-toast",role:"status",className:sj("fixed bottom-5 left-1/2 -translate-x-1/2 z-[10000] max-w-[calc(100vw-32px)] rounded-xl border px-3.5 py-2 text-xs font-medium shadow-lg",_agToast.ok?"bg-popover text-popover-foreground border-border":"bg-error/15 text-error border-error/30")},_agToast.message),h&&r&&I.createElement(Jle,{finalFocus:f,onClose:()=>{k(!1)}}),l&&n&&d&&I.createElement(Rke,{finalFocus:f,service:d,onAdded:()=>{m(!1)},onClose:()=>{m(!1)}})):null};',
+        "Kle_local_import_menu_items_and_toast",
+    )
+    return content
+
+
 def patch_main(file_path):
     if not os.path.isfile(file_path):
-        print(f"[web-patch-2.43.4] file not found: {file_path}", file=sys.stderr)
+        print(f"[web-patch-2.43.8] file not found: {file_path}", file=sys.stderr)
         return False
 
     with open(file_path, "r", encoding="utf-8") as f:
@@ -703,21 +754,34 @@ def patch_main(file_path):
         and 'modal:!1,value:a,defaultValue:b' in content
         and 'positionMethod:"fixed",sideOffset:d,alignItemWithTrigger:g' in content
     )
+    if (
+        _base_patched
+        and "__agMpSmartV4" in content
+        and "__agNativeVoiceV1" in content
+        and "__agCustomPluginsSkillsV1" in content
+    ):
+        print("[web-patch-2.43.8] main.js already patched (v2.43.8 / Smart Marketplace V4 + Native Voice AEC V1 + Custom Plugins/Skills V1 + upstream 2.43.1 + 31-lang i18n + Official Remote Control + Terminal Extra-Keys)")
+        return True
     if _base_patched and "__agMpSmartV4" in content and "__agNativeVoiceV1" in content:
-        print("[web-patch-2.43.4] main.js already patched (v2.43.7 / Smart Marketplace V4 + Native Voice AEC V1 + upstream 2.43.1 + 31-lang i18n + Official Remote Control + Terminal Extra-Keys)")
+        content = apply_custom_plugins_skills_patch(content)
+        with open(file_path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(content)
+        print("[web-patch-2.43.8] Applied Custom Plugins & Skills V1 patch to main.js!")
         return True
     if _base_patched and "__agMpSmartV4" in content:
         content = apply_android_native_voice_aec_patch(content)
+        content = apply_custom_plugins_skills_patch(content)
         with open(file_path, "w", encoding="utf-8", newline="\n") as f:
             f.write(content)
-        print("[web-patch-2.43.4] Applied Native Voice AEC V1 patch to main.js!")
+        print("[web-patch-2.43.8] Applied Native Voice AEC V1 + Custom Plugins & Skills V1 patch to main.js!")
         return True
     if _base_patched and "__agMpSmartV3" in content:
         content = must_replace(content, OLD_MP_BLOCK_V3, NEW_MP_BLOCK_V4, "upgrade_marketplace_v3_to_v4")
         content = apply_android_native_voice_aec_patch(content)
+        content = apply_custom_plugins_skills_patch(content)
         with open(file_path, "w", encoding="utf-8", newline="\n") as f:
             f.write(content)
-        print("[web-patch-2.43.4] Upgraded main.js Marketplace bridge V3 -> V4 + Native Voice AEC V1!")
+        print("[web-patch-2.43.8] Upgraded main.js Marketplace bridge V3 -> V4 + Native Voice AEC V1 + Custom Plugins & Skills V1!")
         return True
 
     # 0. Top-level viewport & container query unit helpers
@@ -974,13 +1038,14 @@ def patch_main(file_path):
     content = apply_terminal_extrakeys_patch(content)
     content = apply_seasonal_touches_patch(content)
     content = apply_android_native_voice_aec_patch(content)
+    content = apply_custom_plugins_skills_patch(content)
 
     assert "Desktop Mode" not in content, "Desktop Mode must not be present in Android main.js"
 
     with open(file_path, "w", encoding="utf-8", newline="\n") as f:
         f.write(content)
 
-    print("[web-patch-2.43.4] Successfully patched Android main.js (v2.43.4 / upstream 2.43.1 + 31-lang i18n + Official Remote Control + Terminal Extra-Keys)!")
+    print("[web-patch-2.43.8] Successfully patched Android main.js (v2.43.8 / Smart Marketplace V4 + Native Voice AEC V1 + Custom Plugins/Skills V1 + upstream 2.43.1 + 31-lang i18n + Official Remote Control + Terminal Extra-Keys)!")
     return True
 
 

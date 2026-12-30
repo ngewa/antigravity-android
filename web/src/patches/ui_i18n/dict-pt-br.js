@@ -3276,5 +3276,7 @@ var DICT_PT_BR = {
   "Lightweight Host Mode (Unload WebView UI)": "Modo Host leve (fechar interface WebView)",
   "Close the WebView UI to free RAM while keeping the local engine running in the background for remote connections.": "Fecha a interface WebView para liberar RAM mantendo o motor local ativo em segundo plano para conexões remotas.",
   "Hide Terminal Extra Keys": "Ocultar teclas extras do terminal",
-  "Hide the Termux-style quick keys toolbar inside the terminal.": "Oculta a barra de teclas rápidas estilo Termux dentro do terminal."
+  "Hide the Termux-style quick keys toolbar inside the terminal.": "Oculta a barra de teclas rápidas estilo Termux dentro do terminal.",
+  "Import plugin (.zip)": "Importar plugin (.zip)",
+  "Import skill (.zip / SKILL.md)": "Importar skill (.zip / SKILL.md)"
 };

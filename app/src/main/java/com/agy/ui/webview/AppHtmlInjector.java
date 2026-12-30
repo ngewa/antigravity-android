@@ -64,6 +64,8 @@ public final class AppHtmlInjector {
                     + "postProcessInstalledPlugin:function(n){return _nb.postProcessInstalledPluginAuth(_bt,n||'');},"
                     + "uninstallMarketplacePlugin:function(n){return _nb.uninstallMarketplacePluginAuth(_bt,n||'');},"
                     + "getInstalledPluginsJson:function(){return _nb.getInstalledPluginsJsonAuth(_bt);},"
+                    + "importCustomPlugin:function(){return _nb.importCustomPluginAuth(_bt);},"
+                    + "importCustomSkill:function(){return _nb.importCustomSkillAuth(_bt);},"
                     + "getMicAccessStatus:function(){return _nb.getMicAccessStatus();},"
                     + "requestMicAccess:function(id){return _nb.requestMicAccessAuth(_bt,String(id||''));},"
                     + "voiceStartPlayback:function(v){return _nb.voiceStartPlaybackAuth(_bt,typeof v==='number'?v:1);},"

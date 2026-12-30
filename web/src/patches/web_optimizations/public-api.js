@@ -14,5 +14,6 @@ installViewport(global, doc);
 installGpu(doc);
 installToolbarPrefs(global, doc);
 installTerminalExtraKeys(global, doc);
+installTouchErgonomics(doc);
 
 global.__agWebOptimizations = { installed: true };

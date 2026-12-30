@@ -257,6 +257,24 @@ public final class AndroidBridge {
     }
 
     @JavascriptInterface
+    public void importCustomPluginAuth(String authToken) {
+        if (!isAuthorized(authToken)) return;
+        MainActivity act = MainActivity.activeActivity;
+        if (act != null) {
+            CustomImportManager.getInstance(appContext).requestImportPlugin(act);
+        }
+    }
+
+    @JavascriptInterface
+    public void importCustomSkillAuth(String authToken) {
+        if (!isAuthorized(authToken)) return;
+        MainActivity act = MainActivity.activeActivity;
+        if (act != null) {
+            CustomImportManager.getInstance(appContext).requestImportSkill(act);
+        }
+    }
+
+    @JavascriptInterface
     public String getMicAccessStatus() {
         try {
             if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.M) {

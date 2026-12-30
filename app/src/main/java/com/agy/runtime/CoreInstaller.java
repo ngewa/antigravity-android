@@ -147,6 +147,8 @@ public final class CoreInstaller {
         com.agy.bridge.EngineBridge.protectAndroidNativePlugins(rm.getGeminiDir());
         com.agy.bridge.EngineBridge.normalizeExistingPlugins(
                 rm.getGeminiDir(), ctx.getFilesDir().getAbsolutePath());
+        com.agy.bridge.EngineBridge.repairPluginCliWrappers(
+                rm.getGeminiDir(), ctx.getFilesDir());
         com.agy.bridge.EngineBridge.pruneDanglingBinSymlinks(rm.getAppDataDir());
         // Always ensure fallback shells and open-url shims are installed
         // in runtime/bin immediately regardless of whether the bionic prefix is extracted.

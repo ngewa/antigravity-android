@@ -27,9 +27,9 @@ function setLanguageMode(nextMode, persist) {
   window.__AG_RESOLVED_LANG__ = nextResolved;
 
   applyLangDocumentStyles();
-  ensureObserverInstalled();
+  syncObserverState();
 
-  if (typeof document !== 'undefined' && document.body) {
+  if (typeof document !== 'undefined' && document.body && hasActiveOverlay(currentLang)) {
     translateSubtree(document.body);
   }
 
@@ -82,9 +82,9 @@ window.__agOnUpstreamLocaleChanged = function(upstreamLocale, upstreamPreference
     window.__AG_RESOLVED_LANG__ = resolved;
 
     applyLangDocumentStyles();
-    ensureObserverInstalled();
+    syncObserverState();
 
-    if (typeof document !== 'undefined' && document.body) {
+    if (typeof document !== 'undefined' && document.body && hasActiveOverlay(currentLang)) {
       translateSubtree(document.body);
     }
 
@@ -110,8 +110,10 @@ function bootUiI18n() {
     return;
   }
   renderSettingsLanguageSection();
-  ensureObserverInstalled();
-  translateSubtree(document.body);
+  syncObserverState();
+  if (hasActiveOverlay(currentLang)) {
+    translateSubtree(document.body);
+  }
 }
 
 bootUiI18n();

@@ -215,6 +215,7 @@ public class MainActivity extends Activity
         com.agy.ui.webview.WebViewLifecycle.resumeTimers(webViewHost.getWebView());
         com.agy.update.AppUpdateManager.getInstance(this).attachWebView(webViewHost.getWebView());
         com.agy.backup.BackupManager.getInstance(this).attachWebView(webViewHost.getWebView());
+        com.agy.bridge.CustomImportManager.getInstance(this).attachWebView(webViewHost.getWebView());
         com.agy.voice.NativeVoiceAudioEngine.getInstance(this).attachWebView(webViewHost.getWebView());
         rootLayout.addView(webViewHost.getWebView(), ViewParams.full());
 
@@ -855,6 +856,18 @@ public class MainActivity extends Activity
                 } catch (Throwable ignored) {
                 }
                 com.agy.backup.BackupManager.getInstance(this).promptRestoreConfirmation(this, uri);
+            }
+            return;
+        }
+        if (requestCode == com.agy.bridge.CustomImportManager.REQUEST_IMPORT_CUSTOM_PLUGIN) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                com.agy.bridge.CustomImportManager.getInstance(this).handlePluginUri(this, data.getData());
+            }
+            return;
+        }
+        if (requestCode == com.agy.bridge.CustomImportManager.REQUEST_IMPORT_CUSTOM_SKILL) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                com.agy.bridge.CustomImportManager.getInstance(this).handleSkillUri(this, data.getData());
             }
         }
     }

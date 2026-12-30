@@ -114,7 +114,9 @@ public final class CoreServerService extends Service {
             return;
         }
         final android.content.Context appCtx = context.getApplicationContext();
-        final int port = CoreRuntimeState.httpsPort > 0 ? CoreRuntimeState.httpsPort : 45157;
+        final int port = CoreRuntimeState.httpsPort > 0
+                ? CoreRuntimeState.httpsPort
+                : com.agy.runtime.RuntimeConfig.httpsPort(appCtx);
         CoreRuntimeState.serverUrl = null;
         new Handler(Looper.getMainLooper()).post(() -> {
             MainActivity act = MainActivity.activeActivity;
@@ -169,7 +171,9 @@ public final class CoreServerService extends Service {
         CoreRuntimeState.intentionalStop = false;
 
         runtime = new RuntimeManager(this);
-        Log.i(TAG, "state paths: HOME=" + getFilesDir().getAbsolutePath()
+        Log.i(TAG, "state paths: userId=" + com.agy.runtime.RuntimeConfig.currentUserId()
+                + " preferredPort=" + runtime.getHttpsPort()
+                + " HOME=" + getFilesDir().getAbsolutePath()
                 + " appData=" + runtime.getAppDataDir().getAbsolutePath()
                 + " projects=" + runtime.getProjectsDir().getAbsolutePath()
                 + " runtime=" + runtime.getRuntimeDir().getAbsolutePath());

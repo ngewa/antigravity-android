@@ -34,7 +34,7 @@ public final class EngineConfigJson {
             o.put("appVersion", RuntimeConfig.CORE_VERSION);
             o.put("releaseChannel", "stable");
             o.put("devMode", false);
-            o.put("enginePort", runtime.getHttpsPort());
+            o.put("enginePort", engine.getPort());
             o.put("engineBaseUrl", engine.getBaseUrl());
             o.put("filesDir", appContext.getFilesDir().getAbsolutePath());
             o.put("runtimeDir", runtime.getRuntimeDir().getAbsolutePath());

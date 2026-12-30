@@ -42,8 +42,8 @@ public final class LogExporter {
         StringBuilder sb = new StringBuilder();
         sb.append("=== Antigravity Diagnostics ===\n");
         sb.append("Timestamp: ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date())).append("\n");
-        String verName = "2.43.8";
-        long verCode = 73;
+        String verName = "2.43.9";
+        long verCode = 74;
         if (context != null) {
             try {
                 android.content.pm.PackageInfo pi = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
@@ -53,6 +53,9 @@ public final class LogExporter {
             }
         }
         sb.append("App Version: ").append(verName).append(" (versionCode ").append(verCode).append(")\n");
+        sb.append("Android User Profile: ").append(com.agy.runtime.RuntimeConfig.currentUserId())
+                .append(" (uid=").append(android.os.Process.myUid()).append(")\n");
+        sb.append("Engine Port: ").append(CoreRuntimeState.httpsPort).append("\n");
         sb.append("Device: ").append(Build.MANUFACTURER).append(" ").append(Build.MODEL)
                 .append(" (").append(Build.DEVICE).append(")\n");
         sb.append("Android OS: ").append(Build.VERSION.RELEASE)

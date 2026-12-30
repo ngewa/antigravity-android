@@ -575,7 +575,9 @@ public final class BackupManager {
                 String preservedLocalUuid = readLocalInstallationUuid(filesDir);
 
                 // 1. Cleanly stop CoreServerService so language_server closes SQLite WAL descriptors
-                int port = CoreRuntimeState.httpsPort > 0 ? CoreRuntimeState.httpsPort : 45157;
+                int port = CoreRuntimeState.httpsPort > 0
+                        ? CoreRuntimeState.httpsPort
+                        : com.agy.runtime.RuntimeConfig.httpsPort(appContext);
                 CoreServiceLauncher.stop(appContext);
                 serviceStopped = true;
                 long stopDeadline = System.currentTimeMillis() + 5000L;

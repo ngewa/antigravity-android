@@ -38,8 +38,9 @@ public final class OnboardingSeeder {
     public static final String SEED_TEMPLATE_UUID = "5b21c18a-32a1-46bf-95f3-19a809c25df0";
     private static final String SEEDER_PREFS = "agy_onboarding_seeder";
     private static final String KEY_AGENTS_SEED_SHA256 = "agents_md_seed_sha256";
-    // Exact SHA-256 hashes of unmodified historical core/seed/AGENTS.md templates (v2.32.1 - v2.43.8).
+    // Exact SHA-256 hashes of unmodified historical core/seed/AGENTS.md templates (v2.32.1 - v2.43.9).
     static final Set<String> KNOWN_BUNDLED_AGENTS_SHA256 = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "273cd8227d5cb935e586c343526203458daaf91e084f19b78652cd310801b49d", // v2.43.9
             "e8409a80e323b9a5593a971180447f8a8e56d1f07e67ffaf4e338efbfdd06c6b", // v2.43.8
             "7f03b77e27875eecaf4b8211fe91da264f312014c3d23eeb7f75bbe275bb24e6", // v2.43.7
             "14c4e8693f9ca1b7980addebcfc4105cc7ad61c53439d9515820f80a72db7290", // v2.43.6
